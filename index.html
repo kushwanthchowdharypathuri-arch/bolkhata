@@ -10,6 +10,7 @@
   #mic { font-size: 60px; width: 130px; height: 130px; border-radius: 50%;
          border: none; background: #0b3fd1; color: white; margin: 20px; }
   #mic.on { background: #d12b2b; }
+  #hint { font-size: 14px; color: #555; min-height: 20px; }
   #heard { font-size: 20px; min-height: 40px; padding: 12px;
            background: white; border-radius: 12px; }
   #card { text-align: left; background: white; border-radius: 12px;
@@ -20,7 +21,7 @@
 </head>
 <body>
   <h1>BolKhata</h1>
-  <p>Press the mic and speak</p>
+  <p>Tap the mic, speak, tap again to stop</p>
   <select id="lang">
     <option value="hi-IN">Hindi / Hinglish</option>
     <option value="te-IN">Telugu</option>
@@ -29,12 +30,14 @@
   </select>
   <br>
   <button id="mic">🎤</button>
+  <div id="hint"></div>
   <div id="heard">Your words will show here</div>
   <div id="card"></div>
 
 <script>
   const mic = document.getElementById("mic");
   const heard = document.getElementById("heard");
+  const hint = document.getElementById("hint");
   const lang = document.getElementById("lang");
   const card = document.getElementById("card");
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -49,14 +52,12 @@
     let name = "", amount = "", items = [];
     let t = text.replace(/,/g, " , ");
 
-    // NAME: words before "ke khate / के खाते"
     const n = t.match(/^(.+?)\s+(?:ke|ki|ka|के|की|का)\s+(?:khate|khata|khaate|account|खाते|खाता)/i);
     if (n) name = n[1].trim();
 
-    // AMOUNT: number next to rupees / ₹
     const a = t.match(/₹\s*(\d+(?:\.\d+)?)/) ||
               t.match(/(\d+(?:\.\d+)?)\s*(?:₹|rupees?|rupaye|rupay|rs\.?|रुपये|रुपए|रुपया)/i);
-    let rest = t;
+    let rest = "";
     if (a) {
       amount = a[1];
       rest = t.slice(t.indexOf(a[0]) + a[0].length);
@@ -64,7 +65,6 @@
       rest = t.slice(t.indexOf(n[0]) + n[0].length);
     }
 
-    // ITEMS: what is left, without the action words
     const words = rest.split(/\s+/).filter(w => w && !STOP.includes(w.toLowerCase()));
     items = words.join(" ")
       .split(/\s*,\s*|\s+(?:और|aur|and)\s+/i)
@@ -87,22 +87,48 @@
     heard.textContent = "Please open this page in Chrome.";
   } else {
     const rec = new SR();
-    let last = "";
+    let listening = false;
+    let base = "";
+    let cur = "";
     rec.interimResults = true;
-    rec.onstart = () => { mic.classList.add("on"); };
-    rec.onend = () => { mic.classList.remove("on"); if (last) showCard(last); };
+    rec.continuous = true;
+
+    rec.onstart = () => { mic.classList.add("on"); hint.textContent = "Listening... tap the mic to stop"; };
     rec.onresult = (e) => {
       let text = "";
       for (const r of e.results) text += r[0].transcript;
-      last = text;
-      heard.textContent = text;
+      cur = text;
+      const full = (base + " " + cur).trim();
+      heard.textContent = full;
+      showCard(full);
     };
-    rec.onerror = (e) => { heard.textContent = "Error: " + e.error; };
+    rec.onerror = (e) => {
+      if (e.error === "no-speech" || e.error === "aborted") return;
+      listening = false;
+      hint.textContent = "Error: " + e.error;
+    };
+    rec.onend = () => {
+      if (listening) {
+        base = (base + " " + cur).trim();
+        cur = "";
+        try { rec.start(); } catch (err) {}
+      } else {
+        mic.classList.remove("on");
+        hint.textContent = "Stopped. Tap the mic to speak again.";
+      }
+    };
     mic.onclick = () => {
-      last = "";
-      card.style.display = "none";
-      rec.lang = lang.value;
-      rec.start();
+      if (listening) {
+        listening = false;
+        rec.stop();
+      } else {
+        base = ""; cur = "";
+        heard.textContent = "";
+        card.style.display = "none";
+        rec.lang = lang.value;
+        listening = true;
+        rec.start();
+      }
     };
   }
 </script>
