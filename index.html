@@ -51,7 +51,7 @@
 
   function parse(text) {
     let name = "", amount = "", items = [];
-    let t = text.replace(/,/g, " , ");
+    let t = text.replace(/,/g, " , ").replace(/\s+/g, " ").trim();
 
     const n = t.match(/^(.+?)\s+(?:ke|ki|ka|के|की|का)\s+(?:khate|khata|khaate|account|खाते|खाता)/i);
     if (n) name = n[1].trim();
@@ -77,7 +77,7 @@
       }
     }
 
-    const words = rest.split(/\s+/).filter(w => w && !STOP.includes(w.toLowerCase()));
+    const words = rest.split(/\s+/).filter(w => w && !STOP.includes(w.toLowerCase()) && w !== amount);
     items = words.join(" ")
       .split(/\s*,\s*|\s+(?:और|aur|and)\s+/i)
       .map(s => s.trim())
@@ -108,8 +108,8 @@
     rec.onstart = () => { mic.classList.add("on"); hint.textContent = "Listening... tap the mic to stop"; };
     rec.onresult = (e) => {
       let text = "";
-      for (const r of e.results) text += r[0].transcript;
-      cur = text;
+      for (const r of e.results) text += r[0].transcript + " ";
+      cur = text.replace(/\s+/g, " ").trim();
       const full = (base + " " + cur).trim();
       heard.textContent = full;
       showCard(full);
