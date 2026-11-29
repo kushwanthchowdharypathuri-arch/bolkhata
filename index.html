@@ -43,6 +43,7 @@
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   const STOP = ["add","karo","kar","do","de","dena","please","ऐड","कर","दो","करो","जोड़","जोड़ो","दे","देना","में","mein","me"];
+  const UNITS = ["kilo","kg","किलो","केजी","litre","liter","लीटर","packet","पैकेट","gram","ग्राम","dozen","दर्जन","piece","पीस","पैक"];
 
   function esc(s) {
     return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -55,14 +56,25 @@
     const n = t.match(/^(.+?)\s+(?:ke|ki|ka|के|की|का)\s+(?:khate|khata|khaate|account|खाते|खाता)/i);
     if (n) name = n[1].trim();
 
-    const a = t.match(/₹\s*(\d+(?:\.\d+)?)/) ||
-              t.match(/(\d+(?:\.\d+)?)\s*(?:₹|rupees?|rupaye|rupay|rs\.?|रुपये|रुपए|रुपया)/i);
-    let rest = "";
+    const after = n ? t.slice(t.indexOf(n[0]) + n[0].length) : t;
+    let rest = after;
+
+    const a = after.match(/₹\s*(\d+(?:\.\d+)?)/) ||
+              after.match(/(\d+(?:\.\d+)?)\s*(?:₹|rupees?|rupaye|rupay|rs\.?|रुपये|रुपए|रुपया)/i);
     if (a) {
       amount = a[1];
-      rest = t.slice(t.indexOf(a[0]) + a[0].length);
-    } else if (n) {
-      rest = t.slice(t.indexOf(n[0]) + n[0].length);
+      rest = after.slice(after.indexOf(a[0]) + a[0].length);
+    } else {
+      const re = /(\d+(?:\.\d+)?)(?:\s+(\S+))?/g;
+      let m;
+      while ((m = re.exec(after))) {
+        const next = (m[2] || "").toLowerCase();
+        if (!UNITS.includes(next)) {
+          amount = m[1];
+          rest = after.slice(0, m.index) + " " + after.slice(m.index + m[1].length);
+          break;
+        }
+      }
     }
 
     const words = rest.split(/\s+/).filter(w => w && !STOP.includes(w.toLowerCase()));
