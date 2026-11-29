@@ -16,6 +16,17 @@
   #card { text-align: left; background: white; border-radius: 12px;
           padding: 14px; margin-top: 14px; font-size: 18px; display: none; }
   #card b { color: #0b3fd1; }
+  #save { display: none; width: 100%; margin-top: 12px; padding: 14px;
+          font-size: 20px; border: none; border-radius: 12px;
+          background: #1a8f3c; color: white; }
+  .box { text-align: left; background: white; border-radius: 12px;
+         padding: 14px; margin-top: 16px; font-size: 18px; }
+  .box h2 { margin: 0 0 8px 0; font-size: 20px; color: #0b3fd1; }
+  .row { display: flex; justify-content: space-between; padding: 6px 0;
+         border-bottom: 1px solid #eee; }
+  .empty { color: #888; font-size: 16px; }
+  #clear { margin-top: 20px; padding: 8px 14px; font-size: 14px;
+           border: 1px solid #aaa; border-radius: 8px; background: white; color: #555; }
   select { font-size: 16px; padding: 6px; }
 </style>
 </head>
@@ -33,6 +44,17 @@
   <div id="hint"></div>
   <div id="heard">Your words will show here</div>
   <div id="card"></div>
+  <button id="save">✅ Save to Khata</button>
+
+  <div class="box">
+    <h2>📒 Khata (Udhaar)</h2>
+    <div id="khata"></div>
+  </div>
+  <div class="box">
+    <h2>📦 Items sold</h2>
+    <div id="stock"></div>
+  </div>
+  <button id="clear">Clear all data</button>
 
 <script>
   const mic = document.getElementById("mic");
@@ -40,6 +62,10 @@
   const hint = document.getElementById("hint");
   const lang = document.getElementById("lang");
   const card = document.getElementById("card");
+  const saveBtn = document.getElementById("save");
+  const khataBox = document.getElementById("khata");
+  const stockBox = document.getElementById("stock");
+  const clearBtn = document.getElementById("clear");
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   const STOP = ["add","karo","kar","do","de","dena","please","ऐड","कर","दो","करो","जोड़","जोड़ो","दे","देना","में","mein","me"];
@@ -49,6 +75,31 @@
     return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   }
 
+  // ---------- Saving on the phone ----------
+  let data = { khata: {}, stock: {} };
+  try {
+    const saved = localStorage.getItem("bolkhata_v1");
+    if (saved) data = JSON.parse(saved);
+  } catch (err) {}
+
+  function persist() {
+    try { localStorage.setItem("bolkhata_v1", JSON.stringify(data)); } catch (err) {}
+  }
+
+  function renderLists() {
+    const names = Object.keys(data.khata);
+    khataBox.innerHTML = names.length
+      ? names.map(n => '<div class="row"><span>' + esc(n) + '</span><b>₹' + esc(data.khata[n]) + '</b></div>').join("")
+      : '<div class="empty">No entries yet</div>';
+
+    const items = Object.keys(data.stock);
+    stockBox.innerHTML = items.length
+      ? items.map(i => '<div class="row"><span>' + esc(i) + '</span><b>x' + esc(data.stock[i]) + '</b></div>').join("")
+      : '<div class="empty">No items yet</div>';
+  }
+  renderLists();
+
+  // ---------- Understanding the words ----------
   function parse(text) {
     let name = "", amount = "", items = [];
     let t = text.replace(/,/g, " , ").replace(/\s+/g, " ").trim();
@@ -86,15 +137,42 @@
     return { name, amount, items };
   }
 
+  let lastParsed = null;
+
   function showCard(text) {
     const p = parse(text);
+    lastParsed = p;
     card.style.display = "block";
     card.innerHTML =
       "<div><b>Customer:</b> " + esc(p.name || "?") + "</div>" +
       "<div><b>Amount:</b> ₹" + esc(p.amount || "?") + "</div>" +
       "<div><b>Items:</b> " + (p.items.length ? esc(p.items.join(", ")) : "?") + "</div>";
+    saveBtn.style.display = (p.name && p.amount) ? "block" : "none";
   }
 
+  saveBtn.onclick = () => {
+    const p = lastParsed;
+    if (!p || !p.name || !p.amount) return;
+    data.khata[p.name] = (Number(data.khata[p.name]) || 0) + Number(p.amount);
+    p.items.forEach(i => { data.stock[i] = (Number(data.stock[i]) || 0) + 1; });
+    persist();
+    renderLists();
+    card.style.display = "none";
+    saveBtn.style.display = "none";
+    heard.textContent = "Your words will show here";
+    hint.textContent = "Saved ✅";
+    lastParsed = null;
+  };
+
+  clearBtn.onclick = () => {
+    if (confirm("Delete all khata and items?")) {
+      data = { khata: {}, stock: {} };
+      persist();
+      renderLists();
+    }
+  };
+
+  // ---------- Microphone ----------
   if (!SR) {
     heard.textContent = "Please open this page in Chrome.";
   } else {
@@ -126,7 +204,7 @@
         try { rec.start(); } catch (err) {}
       } else {
         mic.classList.remove("on");
-        hint.textContent = "Stopped. Tap the mic to speak again.";
+        hint.textContent = "Stopped. Check the card, then tap Save.";
       }
     };
     mic.onclick = () => {
@@ -137,6 +215,7 @@
         base = ""; cur = "";
         heard.textContent = "";
         card.style.display = "none";
+        saveBtn.style.display = "none";
         rec.lang = lang.value;
         listening = true;
         rec.start();
