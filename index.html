@@ -1,1 +1,58 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BolKhata</title>
+<style>
+  body { font-family: sans-serif; text-align: center; padding: 20px; background: #f6f7f2; }
+  h1 { margin-bottom: 4px; }
+  #mic { font-size: 60px; width: 130px; height: 130px; border-radius: 50%;
+         border: none; background: #0b3fd1; color: white; margin: 20px; }
+  #mic.on { background: #d12b2b; }
+  #heard { font-size: 20px; min-height: 60px; padding: 12px;
+           background: white; border-radius: 12px; }
+  select { font-size: 16px; padding: 6px; }
+</style>
+</head>
+<body>
+  <h1>BolKhata</h1>
+  <p>Press the mic and speak</p>
+  <select id="lang">
+    <option value="hi-IN">Hindi / Hinglish</option>
+    <option value="te-IN">Telugu</option>
+    <option value="ta-IN">Tamil</option>
+    <option value="en-IN">English</option>
+  </select>
+  <br>
+  <button id="mic">🎤</button>
+  <div id="heard">Your words will show here</div>
+
+<script>
+  const mic = document.getElementById("mic");
+  const heard = document.getElementById("heard");
+  const lang = document.getElementById("lang");
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SR) {
+    heard.textContent = "Please open this page in Chrome.";
+  } else {
+    const rec = new SR();
+    rec.interimResults = true;
+    rec.onstart = () => { mic.classList.add("on"); };
+    rec.onend = () => { mic.classList.remove("on"); };
+    rec.onresult = (e) => {
+      let text = "";
+      for (const r of e.results) text += r[0].transcript;
+      heard.textContent = text;
+    };
+    rec.onerror = (e) => { heard.textContent = "Error: " + e.error; };
+    mic.onclick = () => {
+      rec.lang = lang.value;
+      rec.start();
+    };
+  }
+</script>
+</body>
+</html>
