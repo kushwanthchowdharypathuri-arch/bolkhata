@@ -3,249 +3,393 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4E1019">
 <title>BolKhata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tiro+Devanagari+Hindi:ital@0;1&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-  body { font-family: sans-serif; text-align: center; padding: 20px; background: #f6f7f2; }
-  h1 { margin-bottom: 4px; }
-  #mic { font-size: 60px; width: 130px; height: 130px; border-radius: 50%;
-         border: none; background: #0b3fd1; color: white; margin: 20px; }
-  #mic.on { background: #d12b2b; }
-  #hint { font-size: 14px; color: #555; min-height: 20px; }
-  #heard { font-size: 20px; min-height: 40px; padding: 12px;
-           background: white; border-radius: 12px; }
-  #card { text-align: left; background: white; border-radius: 12px;
-          padding: 14px; margin-top: 14px; font-size: 18px; display: none; }
-  #card b { color: #0b3fd1; }
-  #save { display: none; width: 100%; margin-top: 12px; padding: 14px;
-          font-size: 20px; border: none; border-radius: 12px;
-          background: #1a8f3c; color: white; }
-  .box { text-align: left; background: white; border-radius: 12px;
-         padding: 14px; margin-top: 16px; font-size: 18px; }
-  .box h2 { margin: 0 0 8px 0; font-size: 20px; color: #0b3fd1; }
-  .row { display: flex; justify-content: space-between; padding: 6px 0;
-         border-bottom: 1px solid #eee; }
-  .empty { color: #888; font-size: 16px; }
-  #clear { margin-top: 20px; padding: 8px 14px; font-size: 14px;
-           border: 1px solid #aaa; border-radius: 8px; background: white; color: #555; }
-  select { font-size: 16px; padding: 6px; }
+  :root {
+    --cloth: #6F1D2A;
+    --cloth-dark: #4E1019;
+    --brass: #C8962D;
+    --brass-light: #EBCB7A;
+    --paper: #ECEBCB;
+    --slip: #FBFAE8;
+    --rule: #CBD9E6;
+    --ink: #1F2B6B;
+    --ink-soft: #4F5A92;
+    --vermilion: #C23B22;
+    --green: #2F6B3A;
+    --serif: "Tiro Devanagari Hindi", Georgia, serif;
+    --sans: "Mukta", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: var(--sans); color: var(--ink); font-size: 17px;
+    background-color: var(--cloth-dark);
+    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 5px);
+  }
+  .book { max-width: 520px; margin: 0 auto; padding: 0 10px 28px; }
+
+  /* ---------- Cover ---------- */
+  .cover { text-align: center; padding: 26px 12px 18px; color: var(--brass-light); }
+  .cover h1 {
+    margin: 0; font-family: var(--serif); font-weight: 400; font-size: 44px; letter-spacing: .5px;
+    text-shadow: 0 1px 0 #00000066, 0 0 14px #c8962d44;
+  }
+  .cover p { margin: 4px 0 14px; font-family: var(--serif); font-style: italic; font-size: 18px; color: #e9d6a4; }
+  .stitch { height: 0; border-top: 3px dashed var(--brass); opacity: .8; margin: 0 6px 16px; }
+  .langs { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+  .langs button {
+    font: 600 15px var(--sans); padding: 7px 13px; border-radius: 999px; cursor: pointer;
+    border: 1.5px solid var(--brass); background: transparent; color: var(--brass-light);
+  }
+  .langs button[aria-pressed="true"] { background: var(--brass); color: var(--cloth-dark); }
+
+  /* ---------- Ledger sheet ---------- */
+  .sheet {
+    position: relative; background-color: var(--paper); border-radius: 6px; padding: 18px 16px 22px 40px;
+    background-image:
+      linear-gradient(to right, transparent 27px, var(--vermilion) 27px, var(--vermilion) 28px, transparent 28px),
+      repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
+    box-shadow: 0 10px 30px #00000066, inset 0 0 40px #8a7a2d22;
+  }
+  .sheet::before {
+    content: ""; position: absolute; left: 8px; top: 18px; bottom: 18px; width: 8px;
+    background: radial-gradient(circle, var(--cloth-dark) 3px, transparent 4px) 0 0 / 8px 44px repeat-y;
+    opacity: .55;
+  }
+
+  /* ---------- Summary ---------- */
+  .owed-label { margin: 0; font-size: 16px; color: var(--ink-soft); }
+  .owed { margin: 0; font-family: var(--serif); font-size: 52px; line-height: 1.1; color: var(--ink); }
+  .today { margin: 2px 0 0; font-size: 16px; color: var(--ink-soft); }
+
+  /* ---------- Mic ---------- */
+  .mic-wrap { text-align: center; margin: 18px 0 6px; }
+  .seal {
+    position: relative; width: 124px; height: 124px; border-radius: 50%; border: none; cursor: pointer;
+    background: radial-gradient(circle at 35% 30%, var(--brass-light), var(--brass) 55%, #9a6f17);
+    color: var(--cloth-dark);
+    box-shadow: 0 6px 0 #7b5712, 0 10px 18px #0000004d, inset 0 0 0 6px #ffffff22;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: transform .12s, box-shadow .12s;
+  }
+  .seal::after { content: ""; position: absolute; inset: 11px; border-radius: 50%; border: 2px dashed #6b4a0f88; }
+  .seal:active { transform: translateY(4px); box-shadow: 0 2px 0 #7b5712, 0 4px 10px #0000004d; }
+  .seal.on {
+    background: radial-gradient(circle at 35% 30%, #e86a54, var(--vermilion) 55%, #8f2412);
+    color: #fff; animation: pulse 1.4s infinite;
+  }
+  @keyframes pulse { 0% { box-shadow: 0 6px 0 #6b1c0e, 0 0 0 0 #c23b2288; } 100% { box-shadow: 0 6px 0 #6b1c0e, 0 0 0 26px #c23b2200; } }
+  .seal svg { position: relative; z-index: 1; }
+  .hint { min-height: 26px; margin: 12px 0 0; font-size: 16px; color: var(--ink-soft); }
+  .heard {
+    min-height: 34px; margin: 4px 0 0; font-family: var(--serif); font-style: italic; font-size: 20px;
+    line-height: 1.4; color: var(--ink);
+  }
+
+  /* ---------- Entry slip ---------- */
+  .slip {
+    display: none; margin: 14px 0 8px; padding: 14px; background: var(--slip);
+    border: 2px dashed var(--ink-soft); border-radius: 4px; transform: rotate(-.4deg);
+    box-shadow: 0 3px 8px #00000022;
+  }
+  .slip.show { display: block; }
+  .kind { display: flex; gap: 0; margin-bottom: 12px; border: 1.5px solid var(--ink); border-radius: 8px; overflow: hidden; }
+  .kind button { flex: 1; padding: 10px 6px; font: 700 16px var(--sans); border: none; background: transparent; color: var(--ink); cursor: pointer; }
+  .kind button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .slip label { display: block; font-size: 15px; font-weight: 600; margin: 8px 0 3px; color: var(--ink-soft); }
+  .slip input {
+    width: 100%; font: 600 19px var(--sans); color: var(--ink); background: #fff;
+    border: 1.5px solid var(--rule); border-radius: 6px; padding: 9px 10px;
+  }
+  .btn {
+    display: inline-block; font: 700 17px var(--sans); padding: 12px 16px; border-radius: 10px; cursor: pointer;
+    border: none; background: var(--cloth); color: #fff; text-decoration: none; text-align: center;
+  }
+  .btn.full { width: 100%; margin-top: 14px; font-size: 19px; padding: 14px; }
+  .btn.small { font-size: 15px; padding: 8px 12px; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink-soft); }
+  .btn.wa { background: var(--green); }
+
+  /* ---------- Tabs ---------- */
+  .tabs { display: flex; gap: 8px; margin: 22px 0 10px; border-bottom: 2px solid var(--ink); }
+  .tabs button {
+    flex: 1; font: 700 18px var(--sans); padding: 10px 6px; cursor: pointer; background: transparent;
+    border: none; color: var(--ink-soft); border-radius: 8px 8px 0 0;
+  }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: #fff; }
+  .panel { display: none; }
+  .panel.show { display: block; }
+
+  .empty { padding: 14px 4px; color: var(--ink-soft); font-size: 17px; line-height: 1.5; }
+
+  /* ---------- Customers ---------- */
+  .cust { border-bottom: 1.5px solid var(--ink-soft); padding: 4px 0 10px; }
+  .cust-head {
+    width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+    background: transparent; border: none; cursor: pointer; padding: 8px 0 0; text-align: left; color: var(--ink);
+  }
+  .cname { font-family: var(--serif); font-size: 24px; }
+  .cbal { font-family: var(--serif); font-size: 26px; white-space: nowrap; }
+  .cbal.clear { color: var(--green); }
+  .cmeta { font-size: 15px; color: var(--ink-soft); }
+  .log { list-style: none; margin: 10px 0 8px; padding: 0; }
+  .log li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 16px; border-top: 1px dotted var(--ink-soft); }
+  .log .when { color: var(--ink-soft); min-width: 54px; }
+  .log .what { flex: 1; }
+  .plus { color: var(--vermilion); font-weight: 700; white-space: nowrap; }
+  .minus { color: var(--green); font-weight: 700; white-space: nowrap; }
+  .cact { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+  /* ---------- Stock ---------- */
+  .lowbox { background: var(--slip); border: 2px dashed var(--vermilion); border-radius: 4px; padding: 12px; margin-bottom: 12px; }
+  .lowbox h3 { margin: 0 0 6px; font-family: var(--serif); font-weight: 400; font-size: 21px; color: var(--vermilion); }
+  .lowbox ul { margin: 0 0 10px; padding-left: 20px; font-size: 18px; }
+  .srow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1.5px solid var(--rule); }
+  .sname { font-family: var(--serif); font-size: 21px; }
+  .sqty { font-size: 15px; color: var(--ink-soft); }
+  .lowtog { font: 600 14px var(--sans); padding: 7px 10px; border-radius: 8px; cursor: pointer; border: 1.5px solid var(--ink-soft); background: transparent; color: var(--ink); white-space: nowrap; }
+  .lowtog[aria-pressed="true"] { background: var(--vermilion); border-color: var(--vermilion); color: #fff; }
+
+  .foot { text-align: center; margin-top: 22px; }
+  .foot button { font: 600 14px var(--sans); padding: 7px 12px; border-radius: 8px; border: 1.5px solid #ffffff44; background: transparent; color: #e9d6a4; cursor: pointer; }
+
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { .seal.on { animation: none; } .seal { transition: none; } }
 </style>
 </head>
 <body>
-  <h1>BolKhata</h1>
-  <p>Tap the mic, speak, tap again to stop</p>
-  <select id="lang">
-    <option value="hi-IN">Hindi / Hinglish</option>
-    <option value="te-IN">Telugu</option>
-    <option value="ta-IN">Tamil</option>
-    <option value="en-IN">English</option>
-  </select>
-  <br>
-  <button id="mic">🎤</button>
-  <div id="hint"></div>
-  <div id="heard">Your words will show here</div>
-  <div id="card"></div>
-  <button id="save">✅ Save to Khata</button>
+<div class="book">
 
-  <div class="box">
-    <h2>📒 Khata (Udhaar)</h2>
-    <div id="khata"></div>
-  </div>
-  <div class="box">
-    <h2>📦 Items sold</h2>
-    <div id="stock"></div>
-  </div>
-  <button id="clear">Clear all data</button>
+  <header class="cover">
+    <h1>BolKhata</h1>
+    <p>Boliye. Likh jayega.</p>
+    <div class="stitch"></div>
+    <div class="langs" id="langs" role="group" aria-label="Language">
+      <button data-code="hi-IN" aria-pressed="true">हिन्दी</button>
+      <button data-code="te-IN" aria-pressed="false">తెలుగు</button>
+      <button data-code="ta-IN" aria-pressed="false">தமிழ்</button>
+      <button data-code="en-IN" aria-pressed="false">English</button>
+    </div>
+  </header>
+
+  <main class="sheet">
+    <p class="owed-label">Total udhaar baaki</p>
+    <p class="owed" id="owed">₹0</p>
+    <p class="today" id="today"></p>
+
+    <div class="mic-wrap">
+      <button class="seal" id="mic" aria-label="Tap to speak">
+        <svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"/></svg>
+      </button>
+      <p class="hint" id="hint" aria-live="polite">Tap the seal and speak. Tap again to stop.</p>
+      <p class="heard" id="heard"></p>
+    </div>
+
+    <section class="slip" id="slip" aria-label="New entry">
+      <div class="kind" role="group" aria-label="Entry type">
+        <button id="kU" aria-pressed="true">Udhaar diya</button>
+        <button id="kP" aria-pressed="false">Paisa mila</button>
+      </div>
+      <label for="fName">Customer</label>
+      <input id="fName" autocomplete="off">
+      <label for="fAmt">Amount (₹)</label>
+      <input id="fAmt" inputmode="decimal" autocomplete="off">
+      <div id="itemsWrap">
+        <label for="fItems">Items (separate with commas)</label>
+        <input id="fItems" autocomplete="off">
+      </div>
+      <button class="btn full" id="save">Write in khata</button>
+    </section>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabK" aria-selected="true">Khata</button>
+      <button role="tab" id="tabS" aria-selected="false">Stock</button>
+    </div>
+
+    <div class="panel show" id="panelK"></div>
+    <div class="panel" id="panelS"></div>
+  </main>
+
+  <div class="foot"><button id="clear">Erase all data</button></div>
+</div>
 
 <script>
-  const mic = document.getElementById("mic");
-  const heard = document.getElementById("heard");
-  const hint = document.getElementById("hint");
-  const lang = document.getElementById("lang");
-  const card = document.getElementById("card");
-  const saveBtn = document.getElementById("save");
-  const khataBox = document.getElementById("khata");
-  const stockBox = document.getElementById("stock");
-  const clearBtn = document.getElementById("clear");
+  // ---------- Helpers ----------
+  const $ = (id) => document.getElementById(id);
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-  const STOP = ["add","karo","kar","do","de","dena","please","ऐड","कर","दो","करो","जोड़","जोड़ो","दे","देना","में","mein","me"];
-  const UNITS = ["kilo","kg","किलो","केजी","litre","liter","लीटर","packet","पैकेट","gram","ग्राम","dozen","दर्जन","piece","पीस","पैक"];
-
   function esc(s) {
-    return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   }
+  const fmt = (n) => Number(n).toLocaleString("en-IN");
+  const dateOf = (t) => new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+
+  // PARSE-START
+  const STOP = new Set(["add","karo","kar","please","ऐड","कर","करो","जोड़","जोड़ो","दे","देना","dena","de","में","mein","me","रुपये","रुपए","रुपया","rupees","rupee","rupaye","rupay","rs","₹","kijiye","कीजिए","कीजिये","likh","लिख","likho","लिखो"]);
+  const CLOSERS = new Set(["दो","do","dijiye","दीजिए","दीजिये"]);
+  const ACTION = new Set(["kar","कर","करो","karo","add","ऐड","de","दे","likh","लिख","likho","लिखो","जोड़","जोड़ो"]);
+  const PAY = new Set(["paid","payment","received","diye","jama","chukaye","chukaya","wapas","जमा","दिए","दिये","चुकाए","चुकाया","वापस","मिले","मिला","mile","mila"]);
+  const UNITS = new Set(["kilo","kg","किलो","केजी","litre","liter","लीटर","packet","पैकेट","gram","ग्राम","dozen","दर्जन","piece","पीस","पैक","bottle","बोतल"]);
+  const NUMWORDS = {"एक":1,"दो":2,"तीन":3,"चार":4,"पांच":5,"पाँच":5,"छह":6,"सात":7,"आठ":8,"नौ":9,"दस":10,"ek":1,"do":2,"teen":3,"char":4,"paanch":5,"panch":5,"saat":7,"aath":8,"nau":9,"das":10};
+  const clean = (w) => w.toLowerCase().replace(/[.,!?।]/g, "");
+
+  function parse(text) {
+    const t = text.replace(/,/g, " , ").replace(/\s+/g, " ").trim();
+    const isPay = t.split(" ").some(w => PAY.has(clean(w)));
+    let name = "", after = t;
+
+    const n1 = t.match(/^(.+?)\s+(?:ke|ki|ka|के|की|का)\s+(?:khate|khata|khaate|account|खाते|खाता)/i);
+    const n2 = t.match(/^(.+?)\s+(?:ne|ने)\s+/i);
+    if (n1) { name = n1[1].trim(); after = t.slice(n1[0].length); }
+    else if (n2) { name = n2[1].trim(); after = t.slice(n2[0].length); }
+    name = name.replace(/^./, c => c.toUpperCase());
+
+    let amount = "", rest = after;
+    const a = after.match(/₹\s*(\d+(?:\.\d+)?)/) ||
+              after.match(/(\d+(?:\.\d+)?)\s*(?:₹|rupees?|rupaye|rupay|rupiya|rs\.?|रुपये|रुपए|रुपया|रुपयों)/i);
+    if (a) {
+      amount = a[1];
+      const i = after.indexOf(a[0]);
+      rest = after.slice(0, i) + " " + after.slice(i + a[0].length);
+    } else {
+      const re = /(\d+(?:\.\d+)?)(?:\s+(\S+))?/g;
+      let m, best = null;
+      while ((m = re.exec(after))) {
+        const nx = (m[2] || "").toLowerCase();
+        if (!UNITS.has(nx) && (!best || Number(m[1]) > Number(best[1]))) best = m;
+      }
+      if (best) {
+        amount = best[1];
+        rest = after.slice(0, best.index) + " " + after.slice(best.index + best[1].length);
+      }
+    }
+
+    let items = [];
+    if (!isPay) {
+      const words = rest.split(/\s+/).filter(Boolean);
+      const kept = [];
+      for (let i = 0; i < words.length; i++) {
+        const w = words[i];
+        if (w === ",") { kept.push(","); continue; }
+        const lw = clean(w);
+        if (STOP.has(lw)) continue;
+        if (CLOSERS.has(lw) && (i === words.length - 1 || ACTION.has(clean(words[i - 1] || "")))) continue;
+        kept.push(w);
+      }
+      items = kept.join(" ").split(/\s*,\s*|\s+(?:और|aur|and)\s+/i).map(s => s.trim()).filter(Boolean);
+    }
+    return { name, amount, items, isPay };
+  }
+
+  function parseItem(str) {
+    const tk = str.trim().split(/\s+/);
+    let qty = 1, unit = "", i = 0;
+    const f = tk[0].toLowerCase();
+    if (/^\d+(\.\d+)?$/.test(f)) { qty = Number(f); i = 1; }
+    else if (NUMWORDS[f] !== undefined) { qty = NUMWORDS[f]; i = 1; }
+    if (i > 0 && tk[i] && UNITS.has(tk[i].toLowerCase())) { unit = tk[i]; i++; }
+    const name = tk.slice(i).join(" ") || str.trim();
+    return { name, qty, unit };
+  }
+  // PARSE-END
+
+  // ---------- Saved data ----------
+  let data = { customers: {}, stock: {} };
+  try {
+    const s = localStorage.getItem("bolkhata_v2");
+    if (s) data = JSON.parse(s);
+  } catch (e) {}
+  const persist = () => { try { localStorage.setItem("bolkhata_v2", JSON.stringify(data)); } catch (e) {} };
+
+  let lang = "hi-IN";
+  try { lang = localStorage.getItem("bolkhata_lang") || "hi-IN"; } catch (e) {}
+  let kind = "u";
+  let openKey = null;
 
   // ---------- Voice reply ----------
-  function replyText(code, name, amount, total) {
-    if (code === "te-IN") return name + " ఖాతాలో " + amount + " రూపాయలు జమ అయ్యాయి. మొత్తం " + total + " రూపాయలు.";
-    if (code === "ta-IN") return name + " கணக்கில் " + amount + " ரூபாய் சேர்க்கப்பட்டது. மொத்தம் " + total + " ரூபாய்.";
-    if (code === "en-IN") return "Added " + amount + " rupees to " + name + "'s khata. Total " + total + " rupees.";
-    return name + " के खाते में " + amount + " रुपये जुड़ गए। कुल " + total + " रुपये।";
+  function replyText(code, k, name, amt, total) {
+    total = Math.max(0, total);
+    if (code === "te-IN") return k === "u"
+      ? name + " ఖాతాలో " + amt + " రూపాయలు జమ అయ్యాయి. మొత్తం బాకీ " + total + " రూపాయలు."
+      : name + " నుండి " + amt + " రూపాయలు వచ్చాయి. ఇప్పుడు బాకీ " + total + " రూపాయలు.";
+    if (code === "ta-IN") return k === "u"
+      ? name + " கணக்கில் " + amt + " ரூபாய் சேர்க்கப்பட்டது. மொத்த பாக்கி " + total + " ரூபாய்."
+      : name + " இடமிருந்து " + amt + " ரூபாய் பெறப்பட்டது. இப்போது பாக்கி " + total + " ரூபாய்.";
+    if (code === "en-IN") return k === "u"
+      ? "Added " + amt + " rupees to " + name + "'s khata. Total due " + total + " rupees."
+      : "Received " + amt + " rupees from " + name + ". Now due " + total + " rupees.";
+    return k === "u"
+      ? name + " के खाते में " + amt + " रुपये जुड़ गए। कुल " + total + " रुपये बाकी।"
+      : name + " से " + amt + " रुपये मिले। अब " + total + " रुपये बाकी हैं।";
   }
-
   function speak(text, code) {
     try {
       if (!("speechSynthesis" in window)) return;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = code;
-      u.rate = 1.05;
+      u.lang = code; u.rate = 1.05;
       window.speechSynthesis.speak(u);
-    } catch (err) {}
+    } catch (e) {}
   }
 
-  // ---------- Saving on the phone ----------
-  let data = { khata: {}, stock: {} };
-  try {
-    const saved = localStorage.getItem("bolkhata_v1");
-    if (saved) data = JSON.parse(saved);
-  } catch (err) {}
+  // ---------- Drawing the page ----------
+  function itemText(it) { return [it.qty, it.unit, it.name].filter(Boolean).join(" "); }
 
-  function persist() {
-    try { localStorage.setItem("bolkhata_v1", JSON.stringify(data)); } catch (err) {}
+  function renderSummary() {
+    let owed = 0, tAmt = 0, tN = 0;
+    const start = new Date(); start.setHours(0, 0, 0, 0);
+    Object.values(data.customers).forEach(c => {
+      if (c.balance > 0) owed += c.balance;
+      c.log.forEach(e => { if (e.t >= start.getTime() && e.type === "u") { tAmt += e.amt; tN++; } });
+    });
+    $("owed").textContent = "₹" + fmt(owed);
+    $("today").textContent = tN
+      ? "Today: ₹" + fmt(tAmt) + " udhaar in " + tN + (tN === 1 ? " entry" : " entries")
+      : "Nothing written today yet.";
   }
 
-  function renderLists() {
-    const names = Object.keys(data.khata);
-    khataBox.innerHTML = names.length
-      ? names.map(n => '<div class="row"><span>' + esc(n) + '</span><b>₹' + esc(data.khata[n]) + '</b></div>').join("")
-      : '<div class="empty">No entries yet</div>';
-
-    const items = Object.keys(data.stock);
-    stockBox.innerHTML = items.length
-      ? items.map(i => '<div class="row"><span>' + esc(i) + '</span><b>x' + esc(data.stock[i]) + '</b></div>').join("")
-      : '<div class="empty">No items yet</div>';
-  }
-  renderLists();
-
-  // ---------- Understanding the words ----------
-  function parse(text) {
-    let name = "", amount = "", items = [];
-    let t = text.replace(/,/g, " , ").replace(/\s+/g, " ").trim();
-
-    const n = t.match(/^(.+?)\s+(?:ke|ki|ka|के|की|का)\s+(?:khate|khata|khaate|account|खाते|खाता)/i);
-    if (n) name = n[1].trim();
-
-    const after = n ? t.slice(t.indexOf(n[0]) + n[0].length) : t;
-    let rest = after;
-
-    const a = after.match(/₹\s*(\d+(?:\.\d+)?)/) ||
-              after.match(/(\d+(?:\.\d+)?)\s*(?:₹|rupees?|rupaye|rupay|rs\.?|रुपये|रुपए|रुपया)/i);
-    if (a) {
-      amount = a[1];
-      rest = after.slice(after.indexOf(a[0]) + a[0].length);
-    } else {
-      const re = /(\d+(?:\.\d+)?)(?:\s+(\S+))?/g;
-      let m;
-      while ((m = re.exec(after))) {
-        const next = (m[2] || "").toLowerCase();
-        if (!UNITS.includes(next)) {
-          amount = m[1];
-          rest = after.slice(0, m.index) + " " + after.slice(m.index + m[1].length);
-          break;
-        }
-      }
+  function renderKhata() {
+    const list = Object.entries(data.customers).sort((a, b) => b[1].log[b[1].log.length - 1].t - a[1].log[a[1].log.length - 1].t);
+    if (!list.length) {
+      $("panelK").innerHTML = '<div class="empty">No customers yet. Tap the seal and say:<br><i>Ramesh ke khate mein 240 rupees add karo, 2 kilo atta aur 1 milk</i></div>';
+      return;
     }
-
-    const words = rest.split(/\s+/).filter(w => w && !STOP.includes(w.toLowerCase()) && w !== amount);
-    items = words.join(" ")
-      .split(/\s*,\s*|\s+(?:और|aur|and)\s+/i)
-      .map(s => s.trim())
-      .filter(Boolean);
-
-    return { name, amount, items };
+    $("panelK").innerHTML = list.map(([key, c]) => {
+      const last = c.log[c.log.length - 1];
+      const bal = c.balance;
+      const balHtml = bal > 0
+        ? '<span class="cbal">₹' + fmt(bal) + '</span>'
+        : '<span class="cbal clear">' + (bal < 0 ? "₹" + fmt(-bal) + " advance" : "Clear") + '</span>';
+      let open = "";
+      if (openKey === key) {
+        const rows = c.log.slice(-10).reverse().map(e =>
+          '<li><span class="when">' + dateOf(e.t) + '</span><span class="what">' +
+          (e.type === "p" ? "Payment received" : esc(e.items.map(itemText).join(", ") || "Udhaar")) +
+          '</span><span class="' + (e.type === "u" ? "plus" : "minus") + '">' + (e.type === "u" ? "+" : "−") + "₹" + fmt(e.amt) + '</span></li>'
+        ).join("");
+        const msg = "Namaste " + c.name + " ji, aapka ₹" + fmt(Math.max(0, bal)) + " udhaar baaki hai. Kripya jaldi de dein. Dhanyavaad 🙏";
+        open = '<ul class="log">' + rows + '</ul><div class="cact">' +
+          (bal > 0 ? '<a class="btn small wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">Remind on WhatsApp</a>' : "") +
+          '<button class="btn small ghost" data-act="undo" data-k="' + esc(encodeURIComponent(key)) + '">Undo last entry</button></div>';
+      }
+      return '<div class="cust"><button class="cust-head" data-act="toggle" data-k="' + esc(encodeURIComponent(key)) + '"><span class="cname">' +
+        esc(c.name) + '</span>' + balHtml + '</button><div class="cmeta">Last entry ' + dateOf(last.t) + '</div>' + open + '</div>';
+    }).join("");
   }
 
-  let lastParsed = null;
-
-  function showCard(text) {
-    const p = parse(text);
-    lastParsed = p;
-    card.style.display = "block";
-    card.innerHTML =
-      "<div><b>Customer:</b> " + esc(p.name || "?") + "</div>" +
-      "<div><b>Amount:</b> ₹" + esc(p.amount || "?") + "</div>" +
-      "<div><b>Items:</b> " + (p.items.length ? esc(p.items.join(", ")) : "?") + "</div>";
-    saveBtn.style.display = (p.name && p.amount) ? "block" : "none";
-  }
-
-  saveBtn.onclick = () => {
-    const p = lastParsed;
-    if (!p || !p.name || !p.amount) return;
-    data.khata[p.name] = (Number(data.khata[p.name]) || 0) + Number(p.amount);
-    p.items.forEach(i => { data.stock[i] = (Number(data.stock[i]) || 0) + 1; });
-    persist();
-    renderLists();
-
-    const total = data.khata[p.name];
-    const msg = replyText(lang.value, p.name, p.amount, total);
-    hint.textContent = "🔊 " + msg;
-    speak(msg, lang.value);
-
-    card.style.display = "none";
-    saveBtn.style.display = "none";
-    heard.textContent = "Your words will show here";
-    lastParsed = null;
-  };
-
-  clearBtn.onclick = () => {
-    if (confirm("Delete all khata and items?")) {
-      data = { khata: {}, stock: {} };
-      persist();
-      renderLists();
+  function renderStock() {
+    const list = Object.entries(data.stock);
+    if (!list.length) {
+      $("panelS").innerHTML = '<div class="empty">No items yet. Items you say with an udhaar entry show up here, so you can see what is selling fast.</div>';
+      return;
     }
-  };
-
-  // ---------- Microphone ----------
-  if (!SR) {
-    heard.textContent = "Please open this page in Chrome.";
-  } else {
-    const rec = new SR();
-    let listening = false;
-    let base = "";
-    let cur = "";
-    rec.interimResults = true;
-    rec.continuous = true;
-
-    rec.onstart = () => { mic.classList.add("on"); hint.textContent = "Listening... tap the mic to stop"; };
-    rec.onresult = (e) => {
-      let text = "";
-      for (const r of e.results) text += r[0].transcript + " ";
-      cur = text.replace(/\s+/g, " ").trim();
-      const full = (base + " " + cur).trim();
-      heard.textContent = full;
-      showCard(full);
-    };
-    rec.onerror = (e) => {
-      if (e.error === "no-speech" || e.error === "aborted") return;
-      listening = false;
-      hint.textContent = "Error: " + e.error;
-    };
-    rec.onend = () => {
-      if (listening) {
-        base = (base + " " + cur).trim();
-        cur = "";
-        try { rec.start(); } catch (err) {}
-      } else {
-        mic.classList.remove("on");
-        hint.textContent = "Stopped. Check the card, then tap Save.";
-      }
-    };
-    mic.onclick = () => {
-      if (listening) {
-        listening = false;
-        rec.stop();
-      } else {
-        base = ""; cur = "";
-        heard.textContent = "";
-        card.style.display = "none";
-        saveBtn.style.display = "none";
-        rec.lang = lang.value;
-        listening = true;
-        rec.start();
-      }
-    };
-  }
-</script>
-</body>
-</html>
+    const low = list.filter(([k, s]) => s.low);
+    let html = "";
+    if (low.length) {
+      const msg = "Saaman khatam ho raha hai:\n" + low.map(([k, s]) => "- " + s.name).join("\n");
+      html += '<div class="lowbox"><h3>Running low</h3><ul>' + low.map(([k, s]) => "<li>" + esc(s.name) + "</li>").join("") +
+        '</ul><a class="btn small wa" target="_blank" r
