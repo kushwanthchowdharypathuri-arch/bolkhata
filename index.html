@@ -394,4 +394,210 @@
     let lowHtml = "";
     if (lowItems.length) {
       const listItems = lowItems.map(([, s]) => "<li>" + esc(s.name) + "</li>").join("");
-    
+          const waText = "Refill list:\n" + lowItems.map(([, s]) => "- " + s.name).join("\n");
+      lowHtml = '<div class="lowbox"><h3>Low stock — refill list</h3><ul>' + listItems + '</ul>' +
+        '<a class="btn small wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(waText) + '">Send refill list on WhatsApp</a></div>';
+    }
+    const rows = entries.map(([k, s]) =>
+      '<div class="srow"><div><div class="sname">' + esc(s.name) + '</div>' +
+      '<div class="sqty">Sold: ' + fmt(s.qty) + (s.unit ? " " + esc(s.unit) : "") + '</div></div>' +
+      '<button class="lowtog" data-stock="' + esc(k) + '" aria-pressed="' + (s.low ? "true" : "false") + '">' +
+      (s.low ? "Marked low" : "Mark low") + '</button></div>'
+    ).join("");
+    $("panelS").innerHTML = lowHtml + rows;
+  }
+
+  function renderAll() {
+    renderSummary();
+    renderKhata();
+    renderStock();
+  }
+
+  // ---------- Entry slip ----------
+  function setKind(k) {
+    kind = k;
+    $("kU").setAttribute("aria-pressed", k === "u" ? "true" : "false");
+    $("kP").setAttribute("aria-pressed", k === "p" ? "true" : "false");
+    $("itemsWrap").style.display = k === "u" ? "block" : "none";
+  }
+
+  function openSlip(p) {
+    setKind(p.isPay ? "p" : "u");
+    $("fName").value = p.name || "";
+    $("fAmt").value = p.amount || "";
+    $("fItems").value = (p.items || []).join(", ");
+    $("slip").classList.add("show");
+  }
+
+  $("kU").onclick = () => setKind("u");
+  $("kP").onclick = () => setKind("p");
+
+  $("save").onclick = () => {
+    const name = $("fName").value.trim();
+    const amt = parseFloat($("fAmt").value);
+    if (!name || !amt || amt <= 0) {
+      $("hint").textContent = "Please enter a customer name and amount.";
+      return;
+    }
+    const key = name.toLowerCase();
+    if (!data.customers[key]) data.customers[key] = { name, balance: 0, log: [] };
+    const c = data.customers[key];
+    c.name = name;
+
+    let items = [];
+    if (kind === "u") {
+      const raw = $("fItems").value.split(",").map(s => s.trim()).filter(Boolean);
+      items = raw.map(parseItem);
+      c.balance += amt;
+      items.forEach(it => {
+        const sk = it.name.toLowerCase();
+        if (!data.stock[sk]) data.stock[sk] = { name: it.name, qty: 0, unit: it.unit || "", low: false };
+        data.stock[sk].qty += it.qty;
+        if (it.unit && !data.stock[sk].unit) data.stock[sk].unit = it.unit;
+      });
+    } else {
+      c.balance -= amt;
+    }
+
+    c.log.push({ t: Date.now(), type: kind, amt, items });
+    persist();
+    $("slip").classList.remove("show");
+    $("heard").textContent = "";
+    $("hint").textContent = "Saved to khata!";
+    openKey = key;
+    renderAll();
+    speak(replyText(lang, kind, c.name, amt, c.balance), lang);
+  };
+
+  // ---------- Khata & Stock interactions ----------
+  $("panelK").onclick = (e) => {
+    const undoBtn = e.target.closest("[data-undo]");
+    if (undoBtn) {
+      const key = undoBtn.dataset.undo;
+      const c = data.customers[key];
+      if (!c || !c.log.length) return;
+      const last = c.log.pop();
+      c.balance += last.type === "u" ? -last.amt : last.amt;
+      if (!c.log.length) {
+        delete data.customers[key];
+        openKey = null;
+      }
+      persist();
+      renderAll();
+      return;
+    }
+    const head = e.target.closest("[data-cust]");
+    if (head) {
+      const key = head.dataset.cust;
+      openKey = openKey === key ? null : key;
+      renderKhata();
+    }
+  };
+
+  $("panelS").onclick = (e) => {
+    const btn = e.target.closest("[data-stock]");
+    if (!btn) return;
+    const k = btn.dataset.stock;
+    if (data.stock[k]) {
+      data.stock[k].low = !data.stock[k].low;
+      persist();
+      renderStock();
+    }
+  };
+
+  // ---------- Tabs ----------
+  $("tabK").onclick = () => {
+    $("tabK").setAttribute("aria-selected", "true");
+    $("tabS").setAttribute("aria-selected", "false");
+    $("panelK").classList.add("show");
+    $("panelS").classList.remove("show");
+  };
+  $("tabS").onclick = () => {
+    $("tabS").setAttribute("aria-selected", "true");
+    $("tabK").setAttribute("aria-selected", "false");
+    $("panelS").classList.add("show");
+    $("panelK").classList.remove("show");
+  };
+
+  // ---------- Languages ----------
+  function syncLangButtons() {
+    $("langs").querySelectorAll("button").forEach(b => {
+      b.setAttribute("aria-pressed", b.dataset.code === lang ? "true" : "false");
+    });
+  }
+  syncLangButtons();
+  $("langs").onclick = (e) => {
+    const btn = e.target.closest("button[data-code]");
+    if (!btn) return;
+    lang = btn.dataset.code;
+    try { localStorage.setItem("bolkhata_lang", lang); } catch (err) {}
+    syncLangButtons();
+  };
+
+  // ---------- Speech recognition ----------
+  let rec = null, listening = false;
+  $("mic").onclick = () => {
+    if (!SR) {
+      $("hint").textContent = "Voice input needs Chrome. You can still type an entry below.";
+      openSlip({ name: "", amount: "", items: [], isPay: false });
+      return;
+    }
+    if (listening && rec) {
+      rec.stop();
+      return;
+    }
+    rec = new SR();
+    rec.lang = lang;
+    rec.interimResults = true;
+    rec.continuous = false;
+    let finalTxt = "";
+
+    rec.onstart = () => {
+      listening = true;
+      $("mic").classList.add("on");
+      $("hint").textContent = "Listening... Tap seal again to stop.";
+      $("heard").textContent = "";
+    };
+    rec.onresult = (ev) => {
+      let interim = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const res = ev.results[i];
+        if (res.isFinal) finalTxt += res[0].transcript + " ";
+        else interim += res[0].transcript;
+      }
+      $("heard").textContent = (finalTxt + interim).trim();
+    };
+    rec.onerror = (ev) => {
+      $("hint").textContent = "Could not hear clearly (" + ev.error + "). Try again or edit below.";
+      openSlip({ name: "", amount: "", items: [], isPay: false });
+    };
+    rec.onend = () => {
+      listening = false;
+      $("mic").classList.remove("on");
+      const txt = $("heard").textContent.trim();
+      if (txt) {
+        $("hint").textContent = "Check the slip and tap Write in khata.";
+        openSlip(parse(txt));
+      } else if ($("hint").textContent.startsWith("Listening")) {
+        $("hint").textContent = "Tap the seal and speak. Tap again to stop.";
+      }
+    };
+    rec.start();
+  };
+
+  // ---------- Clear all ----------
+  $("clear").onclick = () => {
+    if (!confirm("Erase all khata and stock data?")) return;
+    data = { customers: {}, stock: {} };
+    openKey = null;
+    persist();
+    $("slip").classList.remove("show");
+    $("heard").textContent = "";
+    $("hint").textContent = "Tap the seal and speak. Tap again to stop.";
+    renderAll();
+  };
+
+  renderAll();
+</script>
+</body>
+</html>
