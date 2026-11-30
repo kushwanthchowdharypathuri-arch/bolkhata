@@ -75,6 +75,25 @@
     return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   }
 
+  // ---------- Voice reply ----------
+  function replyText(code, name, amount, total) {
+    if (code === "te-IN") return name + " ఖాతాలో " + amount + " రూపాయలు జమ అయ్యాయి. మొత్తం " + total + " రూపాయలు.";
+    if (code === "ta-IN") return name + " கணக்கில் " + amount + " ரூபாய் சேர்க்கப்பட்டது. மொத்தம் " + total + " ரூபாய்.";
+    if (code === "en-IN") return "Added " + amount + " rupees to " + name + "'s khata. Total " + total + " rupees.";
+    return name + " के खाते में " + amount + " रुपये जुड़ गए। कुल " + total + " रुपये।";
+  }
+
+  function speak(text, code) {
+    try {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = code;
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    } catch (err) {}
+  }
+
   // ---------- Saving on the phone ----------
   let data = { khata: {}, stock: {} };
   try {
@@ -157,10 +176,15 @@
     p.items.forEach(i => { data.stock[i] = (Number(data.stock[i]) || 0) + 1; });
     persist();
     renderLists();
+
+    const total = data.khata[p.name];
+    const msg = replyText(lang.value, p.name, p.amount, total);
+    hint.textContent = "🔊 " + msg;
+    speak(msg, lang.value);
+
     card.style.display = "none";
     saveBtn.style.display = "none";
     heard.textContent = "Your words will show here";
-    hint.textContent = "Saved ✅";
     lastParsed = null;
   };
 
