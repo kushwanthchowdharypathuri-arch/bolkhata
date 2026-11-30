@@ -374,22 +374,24 @@
         const msg = "Namaste " + c.name + " ji, aapka ₹" + fmt(Math.max(0, bal)) + " udhaar baaki hai. Kripya jaldi de dein. Dhanyavaad 🙏";
         open = '<ul class="log">' + rows + '</ul><div class="cact">' +
           (bal > 0 ? '<a class="btn small wa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(msg) + '">Remind on WhatsApp</a>' : "") +
-          '<button class="btn small ghost" data-act="undo" data-k="' + esc(encodeURIComponent(key)) + '">Undo last entry</button></div>';
+          '<button class="btn small ghost" data-undo="' + esc(key) + '">Undo last entry</button></div>';
       }
-      return '<div class="cust"><button class="cust-head" data-act="toggle" data-k="' + esc(encodeURIComponent(key)) + '"><span class="cname">' +
-        esc(c.name) + '</span>' + balHtml + '</button><div class="cmeta">Last entry ' + dateOf(last.t) + '</div>' + open + '</div>';
+      return '<div class="cust">' +
+        '<button class="cust-head" data-cust="' + esc(key) + '" aria-expanded="' + (openKey === key) + '">' +
+        '<div><div class="cname">' + esc(c.name) + '</div>' +
+        '<div class="cmeta">Last: ' + dateOf(last.t) + ' · ' + c.log.length + (c.log.length === 1 ? ' entry' : ' entries') + '</div></div>' +
+        balHtml + '</button>' + open + '</div>';
     }).join("");
   }
 
   function renderStock() {
-    const list = Object.entries(data.stock);
-    if (!list.length) {
-      $("panelS").innerHTML = '<div class="empty">No items yet. Items you say with an udhaar entry show up here, so you can see what is selling fast.</div>';
+    const entries = Object.entries(data.stock).sort((a, b) => Number(b[1].low) - Number(a[1].low) || a[1].name.localeCompare(b[1].name));
+    if (!entries.length) {
+      $("panelS").innerHTML = '<div class="empty">No stock logged yet. Items mentioned in udhaar entries will appear here automatically.</div>';
       return;
     }
-    const low = list.filter(([k, s]) => s.low);
-    let html = "";
-    if (low.length) {
-      const msg = "Saaman khatam ho raha hai:\n" + low.map(([k, s]) => "- " + s.name).join("\n");
-      html += '<div class="lowbox"><h3>Running low</h3><ul>' + low.map(([k, s]) => "<li>" + esc(s.name) + "</li>").join("") +
-        '</ul><a class="btn small wa" target="_blank" r
+    const lowItems = entries.filter(([, s]) => s.low);
+    let lowHtml = "";
+    if (lowItems.length) {
+      const listItems = lowItems.map(([, s]) => "<li>" + esc(s.name) + "</li>").join("");
+    
