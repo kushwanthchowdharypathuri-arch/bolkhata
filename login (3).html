@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BolKhata – Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1B2559;
+    --paper: #F7F8FC;
+    --rule: #D5DAEB;
+    --margin: #C8372D;
+    --ok: #1E7F4F;
+    --muted: #5B6384;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Mukta", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--ink);
+    display: flex;
+    justify-content: center;
+    padding: 20px 14px;
+  }
+  .page {
+    width: 100%;
+    max-width: 420px;
+    background-color: var(--paper);
+    background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
+    border-radius: 6px;
+    padding: 28px 22px 28px 46px;
+    position: relative;
+    align-self: flex-start;
+  }
+  .page::before {
+    content: "";
+    position: absolute;
+    left: 30px; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--margin);
+  }
+  h1 { font-size: 34px; font-weight: 800; margin: 0 0 4px; letter-spacing: -0.5px; }
+  .sub { margin: 0 0 22px; color: var(--muted); font-size: 17px; }
+  .roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 22px; }
+  .role {
+    font: inherit; font-weight: 600; font-size: 17px;
+    padding: 14px 10px; border: 2px solid var(--ink); background: var(--paper);
+    color: var(--ink); border-radius: 4px; cursor: pointer; line-height: 1.2;
+  }
+  .role small { display: block; font-weight: 400; font-size: 14px; color: var(--muted); }
+  .role[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .role[aria-pressed="true"] small { color: #C9D0EE; }
+  label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 17px; }
+  .phone { display: flex; border: 2px solid var(--ink); background: #fff; border-radius: 4px; margin-bottom: 14px; }
+  .phone span { padding: 12px 10px; font-weight: 600; border-right: 2px solid var(--rule); }
+  input {
+    font: inherit; font-size: 20px; letter-spacing: 1px;
+    border: 0; outline: 0; padding: 12px; width: 100%; background: transparent; color: var(--ink);
+  }
+  .otp { border: 2px solid var(--ink); background: #fff; border-radius: 4px; margin-bottom: 14px; letter-spacing: 6px; }
+  .main-btn {
+    font: inherit; font-weight: 800; font-size: 19px; width: 100%;
+    padding: 14px; border: 0; border-radius: 4px; background: var(--margin); color: #fff; cursor: pointer;
+  }
+  .main-btn:disabled { opacity: .55; cursor: wait; }
+  .link-btn {
+    font: inherit; background: none; border: 0; color: var(--ink); text-decoration: underline;
+    cursor: pointer; padding: 10px 0 0; font-size: 16px;
+  }
+  .msg { min-height: 26px; margin: 12px 0 0; font-weight: 600; font-size: 16px; }
+  .msg.err { color: var(--margin); }
+  .msg.good { color: var(--ok); }
+  .hidden { display: none; }
+  :focus-visible { outline: 3px solid var(--margin); outline-offset: 2px; }
+  .welcome h2 { font-size: 28px; margin: 0 0 8px; }
+  .welcome p { font-size: 18px; margin: 0 0 18px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>BolKhata</h1>
+  <p class="sub">Log in to your khata.</p>
+
+  <section id="login-box">
+    <div class="roles" role="group" aria-label="Who are you?">
+      <button type="button" class="role" id="role-customer" aria-pressed="true">Customer<small>I buy from shops</small></button>
+      <button type="button" class="role" id="role-shop" aria-pressed="false">Shopkeeper<small>I run a shop</small></button>
+    </div>
+
+    <div id="step-phone">
+      <label for="phone">Mobile number</label>
+      <div class="phone"><span>+91</span><input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="98765 43210" autocomplete="tel-national"></div>
+      <button type="button" class="main-btn" id="send-btn">Send OTP</button>
+    </div>
+
+    <div id="step-otp" class="hidden">
+      <label for="otp">Enter the 6-digit OTP</label>
+      <input id="otp" class="otp" type="text" inputmode="numeric" maxlength="6" placeholder="······" autocomplete="one-time-code">
+      <button type="button" class="main-btn" id="verify-btn">Log in</button>
+      <button type="button" class="link-btn" id="change-btn">Change number</button>
+    </div>
+
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="welcome-box" class="welcome hidden">
+    <h2 id="welcome-title">Welcome</h2>
+    <p id="welcome-text"></p>
+    <button type="button" class="main-btn" id="logout-btn">Log out</button>
+  </section>
+</main>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import { getAuth, RecaptchaVerifier, signInWithPhoneNumber, signOut, onAuthStateChanged }
+    from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+  import { getFirestore, doc, getDoc, setDoc, serverTimestamp }
+    from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD0K5JVSNAyvKYDvMw4cRkDdof3ZinE_xI",
+    authDomain: "bolkhata-90125.firebaseapp.com",
+    projectId: "bolkhata-90125",
+    storageBucket: "bolkhata-90125.firebasestorage.app",
+    messagingSenderId: "467766798757",
+    appId: "1:467766798757:web:8e68697d998bd81a58a04c"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  auth.languageCode = "en";
+
+  const $ = (id) => document.getElementById(id);
+  let role = "customer";
+  let confirmation = null;
+  let recaptcha = null;
+
+  function say(text, kind) {
+    const m = $("msg");
+    m.textContent = text || "";
+    m.className = "msg " + (kind || "");
+  }
+
+  function pickRole(r) {
+    role = r;
+    $("role-customer").setAttribute("aria-pressed", r === "customer");
+    $("role-shop").setAttribute("aria-pressed", r === "shopkeeper");
+  }
+  $("role-customer").onclick = () => pickRole("customer");
+  $("role-shop").onclick = () => pickRole("shopkeeper");
+
+  let pickedByUser = false;
+  $("role-customer").addEventListener("click", () => { pickedByUser = true; });
+  $("role-shop").addEventListener("click", () => { pickedByUser = true; });
+
+  function friendly(err) {
+    const c = (err && err.code) || "";
+    if (c.includes("invalid-phone-number")) return "This number is not correct. Check it and try again.";
+    if (c.includes("too-many-requests")) return "Too many tries. Wait a few minutes and try again.";
+    if (c.includes("quota-exceeded")) return "Today's OTP limit is finished. Try again tomorrow.";
+    if (c.includes("invalid-verification-code")) return "Wrong OTP. Check the message and try again.";
+    if (c.includes("code-expired")) return "This OTP has expired. Tap Change number and ask for a new one.";
+    if (c.includes("unauthorized-domain")) return "This website is not allowed yet. Add it in Firebase, under Authentication, Settings, Authorized domains.";
+    if (c.includes("network")) return "No internet. Check your connection.";
+    return "Something went wrong (" + (c || "unknown") + "). Try again.";
+  }
+
+  $("send-btn").onclick = async () => {
+    const digits = $("phone").value.replace(/\D/g, "");
+    if (digits.length !== 10) { say("Type your 10-digit mobile number.", "err"); return; }
+    const btn = $("send-btn");
+    btn.disabled = true;
+    say("Sending OTP…");
+    try {
+      if (!recaptcha) recaptcha = new RecaptchaVerifier(auth, "send-btn", { size: "invisible" });
+      confirmation = await signInWithPhoneNumber(auth, "+91" + digits, recaptcha);
+      $("step-phone").classList.add("hidden");
+      $("step-otp").classList.remove("hidden");
+      $("otp").focus();
+      say("OTP sent to +91 " + digits + ".", "good");
+    } catch (e) {
+      say(friendly(e), "err");
+      try { recaptcha && recaptcha.clear(); } catch (x) {}
+      recaptcha = null;
+    }
+    btn.disabled = false;
+  };
+
+  $("verify-btn").onclick = async () => {
+    const code = $("otp").value.replace(/\D/g, "");
+    if (code.length !== 6) { say("Type the 6-digit OTP.", "err"); return; }
+    const btn = $("verify-btn");
+    btn.disabled = true;
+    say("Checking…");
+    try {
+      await confirmation.confirm(code);
+      say("");
+    } catch (e) {
+      say(friendly(e), "err");
+    }
+    btn.disabled = false;
+  };
+
+  $("change-btn").onclick = () => {
+    confirmation = null;
+    $("otp").value = "";
+    $("step-otp").classList.add("hidden");
+    $("step-phone").classList.remove("hidden");
+    say("");
+  };
+
+  $("logout-btn").onclick = () => signOut(auth);
+
+  onAuthStateChanged(auth, async (user) => {
+    if (user) {
+      $("login-box").classList.add("hidden");
+      $("welcome-box").classList.remove("hidden");
+      $("welcome-title").textContent = "Welcome";
+      $("welcome-text").textContent = "Checking your account…";
+      try {
+        const ref = doc(db, "users", user.uid);
+        const snap = await getDoc(ref);
+        let saved;
+        let note = "";
+        if (snap.exists()) {
+          saved = snap.data().role;
+          if (pickedByUser && saved !== role) {
+            note = " This number is already registered as a " + saved + ".";
+          }
+        } else {
+          saved = role;
+          await setDoc(ref, { role: saved, phone: user.phoneNumber, createdAt: serverTimestamp() });
+        }
+        if (saved === "customer") { location.replace("customer.html"); return; }
+        if (saved === "shopkeeper") { location.replace("shop.html"); return; }
+        $("welcome-title").textContent = saved === "shopkeeper" ? "Welcome, shopkeeper" : "Welcome, customer";
+        $("welcome-text").textContent = "You are logged in as " + user.phoneNumber + "." + note;
+      } catch (e) {
+        $("welcome-title").textContent = "Welcome";
+        $("welcome-text").textContent = "You are logged in, but we could not save your role (" + ((e && e.code) || "error") + "). Log out and try again.";
+      }
+    } else {
+      $("welcome-box").classList.add("hidden");
+      $("login-box").classList.remove("hidden");
+      $("step-otp").classList.add("hidden");
+      $("step-phone").classList.remove("hidden");
+    }
+  });
+</script>
+</body>
+</html>
