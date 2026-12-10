@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BolKhata – My khata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1B2559;
+    --paper: #F7F8FC;
+    --rule: #D5DAEB;
+    --margin: #C8372D;
+    --ok: #1E7F4F;
+    --muted: #5B6384;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Mukta", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--ink);
+    display: flex;
+    justify-content: center;
+    padding: 20px 14px;
+  }
+  .page {
+    width: 100%;
+    max-width: 420px;
+    background-color: var(--paper);
+    background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
+    border-radius: 6px;
+    padding: 28px 22px 28px 46px;
+    position: relative;
+    align-self: flex-start;
+  }
+  .page::before {
+    content: "";
+    position: absolute;
+    left: 30px; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--margin);
+  }
+  h1 { font-size: 30px; font-weight: 800; margin: 0 0 2px; letter-spacing: -0.5px; }
+  .who { margin: 0 0 20px; color: var(--muted); font-size: 16px; }
+  .paid-label { font-size: 18px; font-weight: 600; margin: 0; }
+  .paid { font-size: 52px; font-weight: 800; color: var(--ok); line-height: 1.1; margin: 0 0 6px; }
+  .due { font-size: 18px; margin: 0 0 22px; }
+  .due b { color: var(--margin); }
+  h2 { font-size: 20px; margin: 0 0 8px; }
+  .list { list-style: none; padding: 0; margin: 0 0 22px; }
+  .list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .list .what { font-weight: 600; }
+  .list .when { display: block; font-weight: 400; font-size: 14px; color: var(--muted); }
+  .list .amt { font-weight: 800; white-space: nowrap; }
+  .amt.pay { color: var(--ok); }
+  .amt.cred { color: var(--margin); }
+  .empty { font-size: 17px; color: var(--muted); margin: 0 0 22px; }
+  .main-btn {
+    font: inherit; font-weight: 800; font-size: 19px; width: 100%;
+    padding: 14px; border: 0; border-radius: 4px; background: var(--margin); color: #fff; cursor: pointer;
+  }
+  .msg { font-size: 17px; }
+  a { color: var(--ink); }
+  .hidden { display: none; }
+  :focus-visible { outline: 3px solid var(--margin); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>My khata</h1>
+  <p class="who" id="who">Loading…</p>
+
+  <section id="loading"><p class="msg">Loading your khata…</p></section>
+
+  <section id="wrong-role" class="hidden">
+    <p class="msg">This page is for customers. <a href="login.html">Go back to login</a>.</p>
+  </section>
+
+  <section id="content" class="hidden">
+    <p class="paid-label">Paid amount</p>
+    <p class="paid" id="paid">₹0</p>
+    <p class="due">Still to pay: <b id="due">₹0</b></p>
+
+    <h2>Entries</h2>
+    <ul class="list" id="list"></ul>
+    <p class="empty hidden" id="empty">No entries yet. When your shopkeeper adds an entry for this number, it will show here.</p>
+
+    <button type="button" class="main-btn" id="logout-btn">Log out</button>
+  </section>
+</main>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut }
+    from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+  import { getFirestore, doc, getDoc, collection, query, where, getDocs }
+    from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD0K5JVSNAyvKYDvMw4cRkDdof3ZinE_xI",
+    authDomain: "bolkhata-90125.firebaseapp.com",
+    projectId: "bolkhata-90125",
+    storageBucket: "bolkhata-90125.firebasestorage.app",
+    messagingSenderId: "467766798757",
+    appId: "1:467766798757:web:8e68697d998bd81a58a04c"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const $ = (id) => document.getElementById(id);
+  const rupees = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+
+  $("logout-btn").onclick = async () => {
+    await signOut(auth);
+    location.replace("login.html");
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { location.replace("login.html"); return; }
+    $("who").textContent = user.phoneNumber;
+    try {
+      const me = await getDoc(doc(db, "users", user.uid));
+      if (!me.exists() || me.data().role !== "customer") {
+        $("loading").classList.add("hidden");
+        $("wrong-role").classList.remove("hidden");
+        return;
+      }
+      const snap = await getDocs(query(collection(db, "khata"), where("customerPhone", "==", user.phoneNumber)));
+      const rows = snap.docs.map((d) => d.data());
+      rows.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+
+      let paid = 0, credit = 0;
+      const list = $("list");
+      list.textContent = "";
+      for (const r of rows) {
+        const isPay = r.type === "payment";
+        if (isPay) paid += Number(r.amount) || 0; else credit += Number(r.amount) || 0;
+        const li = document.createElement("li");
+        const left = document.createElement("span");
+        left.className = "what";
+        left.textContent = r.note || (isPay ? "Payment" : "Udhaar");
+        const when = document.createElement("span");
+        when.className = "when";
+        const d = r.createdAt?.toDate?.();
+        when.textContent = (r.shopName ? r.shopName + " · " : "") + (d ? d.toLocaleDateString("en-IN") : "");
+        left.appendChild(when);
+        const amt = document.createElement("span");
+        amt.className = "amt " + (isPay ? "pay" : "cred");
+        amt.textContent = (isPay ? "Paid " : "Udhaar ") + rupees(r.amount);
+        li.append(left, amt);
+        list.appendChild(li);
+      }
+      $("paid").textContent = rupees(paid);
+      $("due").textContent = rupees(Math.max(credit - paid, 0));
+      $("empty").classList.toggle("hidden", rows.length > 0);
+      $("loading").classList.add("hidden");
+      $("content").classList.remove("hidden");
+    } catch (e) {
+      $("loading").innerHTML = "";
+      const p = document.createElement("p");
+      p.className = "msg";
+      p.textContent = "Could not load your khata (" + ((e && e.code) || "error") + "). Refresh and try again.";
+      $("loading").appendChild(p);
+    }
+  });
+</script>
+</body>
+</html>
