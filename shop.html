@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BolKhata – My shop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1B2559;
+    --paper: #F7F8FC;
+    --rule: #D5DAEB;
+    --margin: #C8372D;
+    --ok: #1E7F4F;
+    --muted: #5B6384;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "Mukta", system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--ink);
+    display: flex;
+    justify-content: center;
+    padding: 20px 14px;
+  }
+  .page {
+    width: 100%;
+    max-width: 420px;
+    background-color: var(--paper);
+    background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px);
+    border-radius: 6px;
+    padding: 28px 22px 28px 46px;
+    position: relative;
+    align-self: flex-start;
+  }
+  .page::before {
+    content: "";
+    position: absolute;
+    left: 30px; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--margin);
+  }
+  h1 { font-size: 30px; font-weight: 800; margin: 0 0 2px; letter-spacing: -0.5px; }
+  .who { margin: 0 0 18px; color: var(--muted); font-size: 16px; }
+  label { display: block; font-weight: 600; margin: 12px 0 5px; font-size: 17px; }
+  .field { display: flex; border: 2px solid var(--ink); background: #fff; border-radius: 4px; }
+  .field span { padding: 11px 10px; font-weight: 600; border-right: 2px solid var(--rule); }
+  input[type="text"], input[type="tel"], input[type="number"] {
+    font: inherit; font-size: 19px; border: 0; outline: 0; padding: 11px; width: 100%;
+    background: transparent; color: var(--ink);
+  }
+  .plain { border: 2px solid var(--ink); background: #fff; border-radius: 4px; }
+  .types { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+  .type {
+    font: inherit; font-weight: 600; font-size: 17px; padding: 12px 8px;
+    border: 2px solid var(--ink); background: var(--paper); color: var(--ink);
+    border-radius: 4px; cursor: pointer; line-height: 1.2;
+  }
+  .type[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .main-btn {
+    font: inherit; font-weight: 800; font-size: 19px; width: 100%; margin-top: 18px;
+    padding: 14px; border: 0; border-radius: 4px; background: var(--margin); color: #fff; cursor: pointer;
+  }
+  .main-btn:disabled { opacity: .55; cursor: wait; }
+  .ghost-btn {
+    font: inherit; font-weight: 600; font-size: 17px; width: 100%; margin-top: 10px;
+    padding: 12px; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); color: var(--ink); cursor: pointer;
+  }
+  .msg { min-height: 26px; margin: 12px 0 0; font-weight: 600; font-size: 16px; }
+  .msg.err { color: var(--margin); }
+  .msg.good { color: var(--ok); }
+  h2 { font-size: 20px; margin: 24px 0 6px; }
+  .list { list-style: none; padding: 0; margin: 0 0 8px; }
+  .list li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  .list .what { font-weight: 600; }
+  .list .when { display: block; font-weight: 400; font-size: 14px; color: var(--muted); }
+  .list .amt { font-weight: 800; white-space: nowrap; }
+  .amt.pay { color: var(--ok); }
+  .amt.cred { color: var(--margin); }
+  .empty { color: var(--muted); font-size: 17px; }
+  a { color: var(--ink); }
+  .hidden { display: none; }
+  :focus-visible { outline: 3px solid var(--margin); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>My shop</h1>
+  <p class="who" id="who">Loading…</p>
+
+  <section id="loading"><p class="msg">Loading…</p></section>
+
+  <section id="wrong-role" class="hidden">
+    <p class="msg">This page is for shopkeepers. <a href="login.html">Go back to login</a>.</p>
+  </section>
+
+  <section id="content" class="hidden">
+    <label for="shop-name">Shop name</label>
+    <input id="shop-name" class="plain" type="text" maxlength="40" placeholder="Ramesh Kirana Store">
+
+    <label for="phone">Customer mobile number</label>
+    <div class="field"><span>+91</span><input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="98765 43210"></div>
+
+    <label>What happened?</label>
+    <div class="types" role="group" aria-label="Entry type">
+      <button type="button" class="type" id="t-credit" aria-pressed="true">Udhaar given</button>
+      <button type="button" class="type" id="t-payment" aria-pressed="false">Payment received</button>
+    </div>
+
+    <label for="amount">Amount (₹)</label>
+    <input id="amount" class="plain" type="number" inputmode="decimal" min="1" placeholder="240">
+
+    <label for="note">Note (items)</label>
+    <input id="note" class="plain" type="text" maxlength="80" placeholder="2 kg atta, 1 milk">
+
+    <button type="button" class="main-btn" id="save-btn">Save to khata</button>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+
+    <h2>Recent entries</h2>
+    <ul class="list" id="list"></ul>
+    <p class="empty hidden" id="empty">No entries yet.</p>
+
+    <button type="button" class="ghost-btn" id="logout-btn">Log out</button>
+  </section>
+</main>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+  import { getAuth, onAuthStateChanged, signOut }
+    from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+  import { getFirestore, doc, getDoc, addDoc, collection, query, where, getDocs, serverTimestamp }
+    from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD0K5JVSNAyvKYDvMw4cRkDdof3ZinE_xI",
+    authDomain: "bolkhata-90125.firebaseapp.com",
+    projectId: "bolkhata-90125",
+    storageBucket: "bolkhata-90125.firebasestorage.app",
+    messagingSenderId: "467766798757",
+    appId: "1:467766798757:web:8e68697d998bd81a58a04c"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const $ = (id) => document.getElementById(id);
+  const rupees = (n) => "₹" + Number(n || 0).toLocaleString("en-IN");
+
+  let me = null;
+  let type = "credit";
+
+  function say(text, kind) {
+    const m = $("msg");
+    m.textContent = text || "";
+    m.className = "msg " + (kind || "");
+  }
+
+  function pickType(t) {
+    type = t;
+    $("t-credit").setAttribute("aria-pressed", t === "credit");
+    $("t-payment").setAttribute("aria-pressed", t === "payment");
+  }
+  $("t-credit").onclick = () => pickType("credit");
+  $("t-payment").onclick = () => pickType("payment");
+
+  try { $("shop-name").value = localStorage.getItem("bolkhata_shop_name") || ""; } catch (e) {}
+
+  $("logout-btn").onclick = async () => {
+    await signOut(auth);
+    location.replace("login.html");
+  };
+
+  async function loadList() {
+    const snap = await getDocs(query(collection(db, "khata"), where("shopUid", "==", me.uid)));
+    const rows = snap.docs.map((d) => d.data());
+    rows.sort((a, b) => (b.createdAt?.toMillis?.() || 0) - (a.createdAt?.toMillis?.() || 0));
+    const list = $("list");
+    list.textContent = "";
+    for (const r of rows.slice(0, 10)) {
+      const isPay = r.type === "payment";
+      const li = document.createElement("li");
+      const left = document.createElement("span");
+      left.className = "what";
+      left.textContent = (r.customerPhone || "") + (r.note ? " · " + r.note : "");
+      const when = document.createElement("span");
+      when.className = "when";
+      const d = r.createdAt?.toDate?.();
+      when.textContent = d ? d.toLocaleDateString("en-IN") : "";
+      left.appendChild(when);
+      const amt = document.createElement("span");
+      amt.className = "amt " + (isPay ? "pay" : "cred");
+      amt.textContent = (isPay ? "Paid " : "Udhaar ") + rupees(r.amount);
+      li.append(left, amt);
+      list.appendChild(li);
+    }
+    $("empty").classList.toggle("hidden", rows.length > 0);
+  }
+
+  $("save-btn").onclick = async () => {
+    const digits = $("phone").value.replace(/\D/g, "");
+    const amount = Number($("amount").value);
+    const shopName = $("shop-name").value.trim();
+    if (digits.length !== 10) { say("Type the customer's 10-digit number.", "err"); return; }
+    if (!Number.isFinite(amount) || amount <= 0) { say("Type an amount more than 0.", "err"); return; }
+    const btn = $("save-btn");
+    btn.disabled = true;
+    say("Saving…");
+    try {
+      await addDoc(collection(db, "khata"), {
+        shopUid: me.uid,
+        shopName: shopName,
+        customerPhone: "+91" + digits,
+        type: type,
+        amount: amount,
+        note: $("note").value.trim(),
+        createdAt: serverTimestamp()
+      });
+      try { localStorage.setItem("bolkhata_shop_name", shopName); } catch (e) {}
+      $("amount").value = "";
+      $("note").value = "";
+      say("Saved ✅ " + (type === "payment" ? "Payment " : "Udhaar ") + rupees(amount) + " for +91 " + digits + ".", "good");
+      await loadList();
+    } catch (e) {
+      say("Could not save (" + ((e && e.code) || "error") + "). Try again.", "err");
+    }
+    btn.disabled = false;
+  };
+
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) { location.replace("login.html"); return; }
+    me = user;
+    $("who").textContent = user.phoneNumber;
+    try {
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (!snap.exists() || snap.data().role !== "shopkeeper") {
+        $("loading").classList.add("hidden");
+        $("wrong-role").classList.remove("hidden");
+        return;
+      }
+      await loadList();
+      $("loading").classList.add("hidden");
+      $("content").classList.remove("hidden");
+    } catch (e) {
+      $("loading").textContent = "";
+      const p = document.createElement("p");
+      p.className = "msg err";
+      p.textContent = "Could not load (" + ((e && e.code) || "error") + "). Refresh and try again.";
+      $("loading").appendChild(p);
+    }
+  });
+</script>
+</body>
+</html>
